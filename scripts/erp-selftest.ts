@@ -51,4 +51,50 @@ const ok = (c: any, m: string) => { console.log((c ? "ok   " : "FAIL ") + m); if
   ok((await other.search("products.product")).total === 0, "another company sees none of this data");
   let hidden = ""; try { await orm.search("crm.lead"); } catch (e: any) { hidden = e.message; }
   ok(/isn't available/.test(hidden), "uninstalled app hidden: " + hidden);
+
+  // ---- Lead-to-cash across CRM, Technical sales, Sales
+  const E: any = { ownerId: "u3", userId: "u3", userName: "Flow Co", role: "admin", installed: new Set(Object.keys(PLUGINS)) };
+  const c = makeCtx(E), o = c.orm;
+  await PLUGINS.products.onInstall!(c);
+  const mainW = (await o.search("products.warehouse")).rows.find((w: any) => w.kind === "main");
+  const pr = await o.create("products.product", { sku: "PU-500", name: "PU topcoat", kind: "finished", price: 12, cost: 6, lead_time_days: 6 });
+  await o.doAction("products.move", (await o.create("products.move", { kind: "receipt", product_id: pr.id, qty: 100, to_wh: mainW.id })).id, "validate");
+  const lead = await o.create("crm.lead", { name: "Bridge coating", company_name: "Delta Works", email: "a@delta.example", source: "referral", estimated_value: 60000, product_interest_id: pr.id });
+  ok(lead.score >= 70, "lead scored hot: " + lead.score);
+  await o.doAction("crm.lead", lead.id, "contact"); await o.doAction("crm.lead", lead.id, "qualify");
+  const cv = await o.doAction("crm.lead", lead.id, "convert");
+  const opp = await o.get("crm.opportunity", cv.open.id);
+  ok(opp.stage === "prospecting" && opp.probability === 10 && opp.weighted_value === 6000, "converted to opportunity, weighted value " + opp.weighted_value);
+  const sm = await o.create("techsales.sample", { partner_id: opp.partner_id, opportunity_id: opp.id, product_id: pr.id, qty: 5 });
+  const sub = await o.doAction("techsales.sample", sm.id, "submit");
+  ok(/Auto-approved/.test(sub.message), "small sample auto-approved");
+  await o.doAction("techsales.sample", sm.id, "dispatch", { courier: "DHL" });
+  ok((await o.get("crm.opportunity", opp.id)).stage === "sampling", "dispatch moved opportunity to sampling");
+  const st = await o.doAction("techsales.sample", sm.id, "start_test");
+  await o.doAction("techsales.test", st.open.id, "complete", { result: "pass" });
+  ok((await o.get("crm.opportunity", opp.id)).stage === "pricing", "passed test moved opportunity to pricing");
+  const ps = await o.create("techsales.price", { partner_id: opp.partner_id, opportunity_id: opp.id, lines: [{ product_id: pr.id, qty: 40, offered_price: 9.6 }] });
+  ok(ps.max_discount === 20 && ps.total === 384, `price discount ${ps.max_discount}% total ${ps.total}`);
+  const ra = await o.doAction("techsales.price", ps.id, "request_approval");
+  ok(/manager approval/.test(ra.message), "deep discount needs approval");
+  await o.doAction("techsales.price", ps.id, "approve"); await o.doAction("techsales.price", ps.id, "submit"); await o.doAction("techsales.price", ps.id, "accept");
+  ok((await o.get("crm.opportunity", opp.id)).stage === "won", "accepted price won the deal");
+  const so = await o.doAction("techsales.price", ps.id, "create_order");
+  let sord = await o.get("sales.order", so.open.id);
+  ok(sord.amount_untaxed === 384 && sord.amount_tax === 69.12 && sord.amount_total === 453.12, "order totals with 18% GST: " + sord.amount_total);
+  await o.write("contacts.partner", opp.partner_id, { credit_limit: 100 });
+  let cr = ""; try { await o.doAction("sales.order", sord.id, "confirm"); } catch (e: any) { cr = e.message; }
+  ok(/Credit limit exceeded/.test(cr), "credit limit blocks confirmation");
+  await o.write("contacts.partner", opp.partner_id, { credit_limit: 5000 });
+  const cf = await o.doAction("sales.order", sord.id, "confirm");
+  ok(/Promised for/.test(cf.message), cf.message);
+  await o.doAction("sales.order", sord.id, "deliver");
+  ok((await o.get("products.product", pr.id)).qty_on_hand === 100 - 5 - 40, "delivery reduced stock to 55");
+  const ivr = await o.doAction("sales.order", sord.id, "create_invoice");
+  await o.doAction("sales.invoice", ivr.open.id, "post");
+  let over = ""; try { await o.doAction("sales.invoice", ivr.open.id, "register_payment", { amount: 9999 }); } catch (e: any) { over = e.message; }
+  ok(/more than/.test(over), "overpayment blocked");
+  await o.doAction("sales.invoice", ivr.open.id, "register_payment", { amount: 453.12 });
+  const fin = await o.get("sales.invoice", ivr.open.id);
+  ok(fin.state === "paid" && fin.amount_due === 0, "invoice paid in full");
 })();

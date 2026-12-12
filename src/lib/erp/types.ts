@@ -42,17 +42,18 @@ export interface Ctx { env: Env; orm: any; emit: (event: string, rec: Rec, kw?: 
 
 export interface PluginDef {
   name: string; label: string; depends: string[]; category: string; icon: string; description: string; version: string; core: boolean;
-  models: ModelDef[]; menus: { label: string; icon: string; items: { label: string; model?: string; report?: string }[] }[];
+  models: ModelDef[]; extensions: { model: string; fields: Field[]; actions: Omit<ActionDef, 'plugin'>[] }[]; menus: { label: string; icon: string; items: { label: string; model?: string; report?: string }[] }[];
   hooks: Record<string, ((ctx: Ctx, rec: Rec, kw: any) => Promise<void>)[]>;
   onInstall?: (ctx: Ctx) => Promise<void>;
   model(def: Omit<ModelDef, "plugin" | "actions" | "action">): ModelDef;
+  extend(model: string, e: { fields?: Field[]; actions?: Omit<ActionDef, 'plugin'>[] }): void;
   on(event: string, fn: (ctx: Ctx, rec: Rec, kw: any) => Promise<void>): void;
   menu(label: string, items: { label: string; model?: string; report?: string }[], icon?: string): void;
 }
 export function definePlugin(p: Partial<PluginDef> & { name: string; label: string }): PluginDef {
   const plugin: PluginDef = {
     depends: [], category: "Operations", icon: "📦", description: "", version: "1.0", core: false,
-    models: [], menus: [], hooks: {}, ...p,
+    models: [], extensions: [], menus: [], hooks: {}, ...p,
     model(def) {
       const m: ModelDef = {
         ...def, plugin: plugin.name, actions: [],
@@ -61,6 +62,7 @@ export function definePlugin(p: Partial<PluginDef> & { name: string; label: stri
       plugin.models.push(m);
       return m;
     },
+    extend(model, e) { plugin.extensions.push({ model, fields: e.fields || [], actions: e.actions || [] }); },
     on(event, fn) { (plugin.hooks[event] ||= []).push(fn); },
     menu(label, items, icon = "📦") { plugin.menus.push({ label, icon, items }); },
   };

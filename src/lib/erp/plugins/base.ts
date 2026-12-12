@@ -1,4 +1,4 @@
-import { definePlugin, F } from "../types";
+import { Ctx, definePlugin, F } from "../types";
 
 const p = definePlugin({ name: "base", label: "Core", icon: "⚙️", core: true, category: "Core", description: "To-dos, notes, history and notifications for every record." });
 
@@ -21,3 +21,8 @@ p.model({
 
 p.menu("Workspace", [{ label: "To-dos", model: "base.task" }], "⚙️");
 export default p;
+
+export async function createTask(ctx: Ctx, title: string, o: { dueDays?: number; resName?: string; note?: string; priority?: string } = {}) {
+  const due = new Date(Date.now() + (o.dueDays ?? 1) * 864e5).toISOString().slice(0, 10);
+  return ctx.orm.create("base.task", { title, due_date: due, res_name: o.resName, note: o.note, priority: o.priority || "normal" }, true);
+}
