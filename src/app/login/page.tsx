@@ -45,102 +45,69 @@ export default function Login() {
     }
   };
 
+  const inp = "w-full rounded-2xl border border-slate-900/10 bg-[#FAFAF9] py-3.5 pl-12 pr-4 text-[15px] outline-none transition placeholder:text-slate-400 focus:border-[#0B4FDF] focus:bg-white focus:ring-4 focus:ring-[#0B4FDF]/10";
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background Orbs */}
-      <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10  pointer-events-none" />
-      <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-500/10  pointer-events-none" />
-
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md bg-slate-900/50  border border-slate-800 p-8 rounded-3xl shadow-2xl relative z-10"
-      >
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-gradient-to-tr from-blue-500 to-indigo-500 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-lg shadow-blue-500/20">
-            <ShieldCheck className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-white mb-2 tracking-tight">Welcome Back</h1>
-          <p className="text-slate-400">Sign in to your TarasAI account.</p>
+    <div className="grid min-h-screen bg-[#FAFAF9] lg:grid-cols-[1fr_1.1fr]">
+      <div className="relative hidden overflow-hidden bg-slate-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <img src="/images/products/polyimide-tape.jpg?v=2" alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/30" />
+        <Link href="/" className="relative flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-lg font-black text-slate-900">T</span>
+          <span className="text-lg font-black tracking-tight">Taras<span className="text-blue-400">AI</span></span>
+        </Link>
+        <div className="relative max-w-md">
+          <h2 className="text-4xl font-black leading-tight tracking-[-0.02em]">Industrial materials, straight from the plant.</h2>
+          <p className="mt-4 text-white/60">Verified specs, binding quotes in two hours and up to 90 days of credit.</p>
         </div>
+      </div>
+      <div className="flex items-center justify-center p-6">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
+          <Link href="/" className="mb-10 flex items-center gap-2.5 lg:hidden">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-slate-900 text-lg font-black text-white">T</span>
+            <span className="text-lg font-black tracking-tight">Taras<span className="text-[#0B4FDF]">AI</span></span>
+          </Link>
+          <h1 className="text-4xl font-black tracking-[-0.02em]">Welcome back</h1>
+          <p className="mt-2 text-slate-500">Sign in to your TarasAI account.</p>
 
-        {registered && (
-          <div className="mb-6 p-4 bg-emerald-500/10 border border-emerald-500/50 rounded-xl flex items-start gap-3">
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-emerald-400 font-medium">Account created successfully! You can now sign in.</p>
-          </div>
-        )}
-
-        {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/50 rounded-xl flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-red-400 font-medium">{error}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Work Email</label>
-            <div className="relative">
-              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-              <input 
-                type="email"
-                required
-                value={formData.email}
-                onChange={e => setFormData({...formData, email: e.target.value})}
-                className="w-full bg-slate-950/50 border border-slate-800 text-white rounded-xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all placeholder:text-slate-600"
-                placeholder="you@company.com"
-              />
+          {registered && (
+            <div className="mt-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+              <p className="text-sm font-semibold text-emerald-700">Account created. You can now sign in.</p>
             </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Password</label>
-            <div className="relative">
-              <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-              <input 
-                type="password"
-                required
-                value={formData.password}
-                onChange={e => setFormData({...formData, password: e.target.value})}
-                className="w-full bg-slate-950/50 border border-slate-800 text-white rounded-xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all placeholder:text-slate-600"
-                placeholder="••••••••"
-              />
+          )}
+          {error && (
+            <div className="mt-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
+              <p className="text-sm font-semibold text-red-600">{error}</p>
             </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700">Work email</label>
+              <div className="relative">
+                <User className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <input type="email" required value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className={inp} placeholder="you@company.com" />
+              </div>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700">Password</label>
+              <div className="relative">
+                <KeyRound className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <input type="password" required value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} className={inp} placeholder="••••••••" />
+              </div>
+            </div>
+            <button type="submit" disabled={loading} className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 text-sm font-bold text-white transition hover:bg-[#0B4FDF] disabled:opacity-60">
+              {loading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Sign in <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></>}
+            </button>
+          </form>
+
+          <div className="mt-8 space-y-2 border-t border-slate-900/5 pt-6 text-sm text-slate-500">
+            <p>New here? <Link href="/signup" className="font-bold text-[#0B4FDF] hover:underline">Sign up as a buyer</Link></p>
+            <p>Manufacturer or converter? <Link href="/signup?role=seller" className="font-bold text-emerald-600 hover:underline">Sign up as a seller</Link></p>
           </div>
-
-          <button 
-            type="submit" 
-            disabled={loading}
-            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2 group disabled:opacity-70 mt-4"
-          >
-            {loading ? (
-              <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <>
-                Sign In
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </>
-            )}
-          </button>
-        </form>
-
-        <div className="mt-8 pt-6 border-t border-slate-800 text-center space-y-3 text-sm">
-          <p className="text-slate-400">
-            Don't have an account?{' '}
-            <Link href="/signup" className="text-blue-400 hover:text-blue-300 font-bold transition-colors">
-              Sign Up as Buyer
-            </Link>
-          </p>
-          <p className="text-xs text-slate-400">
-            Are you a material manufacturer or converter?{' '}
-            <Link href="/signup?role=seller" className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors">
-              Sign in as a Seller →
-            </Link>
-          </p>
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
     </div>
   );
 }
-
