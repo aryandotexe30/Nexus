@@ -19,7 +19,7 @@
 }
 
 body {
-  background-color: #F5F5F7; /* Apple's signature light gray */
+  background-color: #FAFAF9;
   color: var(--foreground);
   font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -28,5 +28,5 @@ body {
 
 .bg-fluid {
   position: relative;
-  background-color: #F5F5F7;
+  background-color: #FAFAF9;
 }

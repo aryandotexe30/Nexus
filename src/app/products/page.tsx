@@ -465,7 +465,7 @@ function ProductExplorationContent() {
                   return (
                     <div
                       key={p.id}
-                      className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-[#0B4FDF]/40 hover:shadow-lg transition-all duration-300 flex flex-col justify-between group shadow-xs"
+                      className="bg-white border border-slate-900/5 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group shadow-xs"
                     >
                       {/* Product Header / Image */}
                       <div>
