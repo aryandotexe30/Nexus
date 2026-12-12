@@ -36,18 +36,9 @@ export function getGeneralProductImage(product?: ProductImageInput | null): stri
       return url.includes("?v=") ? url : `${url}?v=2`;
     }
 
-    // Filter out corporate logos, icons, placeholders, and favicons
-    const isLogoOrPlaceholder = 
-      urlLower.includes("logo") ||
-      urlLower.includes("icon") ||
-      urlLower.includes("favicon") ||
-      urlLower.includes("placeholder") ||
-      urlLower.includes("cropped-") ||
-      urlLower.includes("default");
-
-    if (!isLogoOrPlaceholder && (url.startsWith("http://") || url.startsWith("https://"))) {
-      return url;
-    }
+    // Remote manufacturer photo URLs stored in the catalog are dead or hotlink-blocked
+    // (0 of 120 sampled loaded), so they are never trusted: fall through to the local
+    // studio photo that matches the product category.
   }
 
   // 2. Synthesize comprehensive search text across all technical attributes
