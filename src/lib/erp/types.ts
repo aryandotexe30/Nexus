@@ -19,7 +19,7 @@ export const F = {
 };
 
 export interface Env { ownerId: string; userId: string; userName: string; role: "user" | "manager" | "admin"; installed: Set<string>; }
-export interface Rec { id: number; [k: string]: any }
+export interface Rec { [k: string]: any }
 
 export interface ActionDef {
   name: string; label: string; plugin?: string;
@@ -40,7 +40,15 @@ export interface ModelDef {
 }
 export interface Ctx { env: Env; orm: any; emit: (event: string, rec: Rec, kw?: any) => Promise<void>; notify: (msg: string, link?: string) => Promise<void>; log: (model: string, id: number, body: string, kind?: string) => Promise<void>; setting: (k: string, d?: any) => any; }
 
+export interface ReportCol { key: string; label: string; type?: string; link?: string }
+export interface ReportOut { columns: ReportCol[]; rows: Rec[]; totals?: Rec; note?: string; actions?: { action: string; label: string; role?: string; confirm?: string }[]; chart?: { label: string; value: string } }
+export interface ReportDef { name: string; label: string; description?: string; params?: Field[]; fn: (ctx: Ctx, params: any) => Promise<ReportOut> }
+export interface Kpi { label: string; value: number; fmt?: "money"; link?: string; tone?: "bad" | "warn" | "good" }
 export interface PluginDef {
+  reports: ReportDef[]; dashboards: { title: string; fn: (ctx: Ctx) => Promise<Kpi[]> }[]; pluginActions: Record<string, { role?: string; fn: (ctx: Ctx, body: any) => Promise<any> }>;
+  report(name: string, label: string, fn: ReportDef["fn"], o?: { description?: string; params?: Field[] }): void;
+  dashboard(title: string, fn: (ctx: Ctx) => Promise<Kpi[]>): void;
+  pluginAction(name: string, fn: (ctx: Ctx, body: any) => Promise<any>, role?: string): void;
   name: string; label: string; depends: string[]; category: string; icon: string; description: string; version: string; core: boolean;
   models: ModelDef[]; extensions: { model: string; fields: Field[]; actions: Omit<ActionDef, 'plugin'>[] }[]; menus: { label: string; icon: string; items: { label: string; model?: string; report?: string }[] }[];
   hooks: Record<string, ((ctx: Ctx, rec: Rec, kw: any) => Promise<void>)[]>;
@@ -53,7 +61,7 @@ export interface PluginDef {
 export function definePlugin(p: Partial<PluginDef> & { name: string; label: string }): PluginDef {
   const plugin: PluginDef = {
     depends: [], category: "Operations", icon: "📦", description: "", version: "1.0", core: false,
-    models: [], extensions: [], menus: [], hooks: {}, ...p,
+    models: [], extensions: [], reports: [], dashboards: [], pluginActions: {}, menus: [], hooks: {}, ...p,
     model(def) {
       const m: ModelDef = {
         ...def, plugin: plugin.name, actions: [],
@@ -62,6 +70,9 @@ export function definePlugin(p: Partial<PluginDef> & { name: string; label: stri
       plugin.models.push(m);
       return m;
     },
+    report(name, label, fn, o = {}) { plugin.reports.push({ name, label, fn, ...o }); },
+    dashboard(title, fn) { plugin.dashboards.push({ title, fn }); },
+    pluginAction(name, fn, role) { plugin.pluginActions[name] = { fn, role }; },
     extend(model, e) { plugin.extensions.push({ model, fields: e.fields || [], actions: e.actions || [] }); },
     on(event, fn) { (plugin.hooks[event] ||= []).push(fn); },
     menu(label, items, icon = "📦") { plugin.menus.push({ label, icon, items }); },

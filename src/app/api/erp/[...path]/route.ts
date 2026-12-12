@@ -48,7 +48,25 @@ async function handle(req: Request, { params }: { params: Promise<{ path: string
       const models: any = {};
       for (const m of Object.values(MODELS)) if (env.installed.has(m.plugin)) models[m.name] = modelMeta(m, env.installed);
       const menus = PLUGIN_LIST.filter((p) => env.installed.has(p.name)).flatMap((p) => p.menus.map((mn) => ({ ...mn, plugin: p.name })));
-      return J({ installed: [...env.installed], models, menus, user: { id: env.userId, name: env.userName, role: env.role } });
+      const reports: any = {};
+      for (const pl of PLUGIN_LIST) if (env.installed.has(pl.name) && pl.reports.length) reports[pl.name] = pl.reports.map((r) => ({ name: r.name, label: r.label, params: r.params || [] }));
+      return J({ installed: [...env.installed], models, menus, reports, user: { id: env.userId, name: env.userName, role: env.role } });
+    }
+    if (path[0] === "reports" && path.length === 3) {
+      const pl = PLUGINS[path[1]]; const rep = pl?.reports.find((r) => r.name === path[2]);
+      if (!pl || !rep || !env.installed.has(pl.name)) throw new UserError("Report not available");
+      const params = Object.fromEntries(url.searchParams.entries());
+      return J({ title: rep.label, description: rep.description, ...(await rep.fn(ctx, params)) });
+    }
+    if (path[0] === "dashboard") {
+      const out: any[] = [];
+      for (const pl of PLUGIN_LIST) if (env.installed.has(pl.name)) for (const d of pl.dashboards) { try { out.push({ title: d.title, icon: pl.icon, kpis: await d.fn(ctx) }); } catch (e) { console.error("[erp dashboard]", pl.name, e); } }
+      return J(out);
+    }
+    if (path[0] === "plugins" && path[2] === "action" && method === "POST") {
+      const pl = PLUGINS[path[1]]; const act = pl?.pluginActions[path[3]];
+      if (!pl || !act || !env.installed.has(pl.name)) throw new UserError("Unknown action");
+      return J(await act.fn(ctx, body));
     }
     if (path[0] === "plugins") {
       if (path.length === 1) return J(PLUGIN_LIST.map((p) => ({ name: p.name, label: p.label, icon: p.icon, description: p.description, category: p.category, depends: p.depends, core: p.core, version: p.version, installed: env.installed.has(p.name), models: p.models.filter((m) => !m.parentField).map((m) => m.plural || m.label + "s") })));

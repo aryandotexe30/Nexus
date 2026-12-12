@@ -5,8 +5,11 @@ import products from "./plugins/products";
 import crm from "./plugins/crm";
 import techsales from "./plugins/techsales";
 import sales from "./plugins/sales";
+import purchase from "./plugins/purchase";
+import accounting from "./plugins/accounting";
+import planning from "./plugins/planning";
 
-export const PLUGIN_LIST: PluginDef[] = [base, contacts, products, crm, techsales, sales];
+export const PLUGIN_LIST: PluginDef[] = [base, contacts, products, crm, techsales, sales, purchase, accounting, planning];
 export const PLUGINS: Record<string, PluginDef> = Object.fromEntries(PLUGIN_LIST.map((p) => [p.name, p]));
 export const MODELS: Record<string, ModelDef> = {};
 for (const p of PLUGIN_LIST) for (const m of p.models) MODELS[m.name] = m;

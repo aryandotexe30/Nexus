@@ -174,6 +174,35 @@ function FormView({ meta, model, id, toast }: { meta: Any; model: string; id: st
   );
 }
 
+function ReportView({ meta, plugin, name, toast }: { meta: Any; plugin: string; name: string; toast: (m: string, e?: boolean) => void }) {
+  const def = (meta.reports[plugin] || []).find((r: Any) => r.name === name);
+  const [params, setParams] = useState<Any>({}); const [data, setData] = useState<Any>(null); const [dialog, setDialog] = useState<Any>(null);
+  const load = useCallback((p: Any) => { setData(null); api(`reports/${plugin}/${name}?${new URLSearchParams(Object.entries(p).filter(([, v]) => v != null && v !== "") as Any).toString()}`).then(setData).catch((e) => toast(e.message, true)); }, [plugin, name, toast]);
+  useEffect(() => { const d: Any = {}; (def?.params || []).forEach((p: Any) => { if (p.default != null) d[p.name] = p.default; }); setParams(d); load(d); }, [def, load]);
+  if (!def) return <p>Report not available.</p>;
+  const money = (c: Any, v: Any) => (v == null ? "" : c.type === "money" ? fmtMoney(v) : c.type === "number" ? Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 }) : c.type === "badge" ? <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${/late|fail|out/i.test(String(v)) ? "bg-red-100 text-red-700" : /order_now|mto/i.test(String(v)) ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-700"}`}>{String(v)}</span> : String(v));
+  const max = data?.chart ? Math.max(1, ...data.rows.map((r: Any) => Math.abs(r[data.chart.value] || 0))) : 1;
+  return (<div><h1 className="text-2xl font-bold mb-1">{def.label}</h1>{data?.description && <p className="text-sm text-slate-500 mb-3">{data.description}</p>}
+    {def.params.length > 0 && <div className="mb-4 flex flex-wrap items-end gap-3">{def.params.map((p: Any) => <div key={p.name}><label className="text-xs text-slate-500">{p.label}</label><Input f={p} value={params[p.name]} onChange={(v) => setParams({ ...params, [p.name]: v })} /></div>)}<button className={btn} onClick={() => load(params)}>Run</button></div>}
+    {data?.note && <div className="mb-3 rounded-lg bg-blue-50 text-blue-800 text-sm px-3 py-2">{data.note}</div>}
+    {(data?.actions || []).length > 0 && <div className="mb-3 flex gap-2">{data.actions.map((a: Any) => <button key={a.action} className={btnPrimary} onClick={() => setDialog(a)}>{a.label}</button>)}</div>}
+    {data?.chart && <div className="mb-4 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-1.5">{data.rows.slice(0, 15).map((r: Any, i: number) => <div key={i} className="grid grid-cols-[180px_1fr_110px] items-center gap-3 text-sm"><span className="truncate">{r[data.chart.label]}</span><div className="h-4 rounded bg-slate-100"><div className="h-4 rounded bg-blue-500" style={{ width: `${(Math.abs(r[data.chart.value] || 0) / max) * 100}%` }} /></div><span className="text-right">{fmtMoney(r[data.chart.value] || 0)}</span></div>)}</div>}
+    <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60">{!data ? <p className="p-6 text-slate-400">Loading…</p> : <table className="w-full text-sm"><thead><tr className="text-left text-xs text-slate-500">{data.columns.map((c: Any) => <th key={c.key} className="px-4 py-3 font-medium">{c.label}</th>)}</tr></thead>
+      <tbody>{data.rows.map((r: Any, i: number) => <tr key={i} className={`border-t border-slate-100 dark:border-slate-800 ${r._strong ? "font-bold" : ""}`}>{data.columns.map((c: Any) => <td key={c.key} className={`px-4 py-2.5 ${["money", "number"].includes(c.type) ? "text-right tabular-nums" : ""}`}>{c.link && r.id ? <Link className="text-blue-600" href={`/dashboard/erp/m/${c.link}/${r.id}`}>{money(c, r[c.key])}</Link> : money(c, r[c.key])}</td>)}</tr>)}
+        {!data.rows.length && <tr><td colSpan={data.columns.length} className="px-4 py-10 text-center text-slate-400">No data yet.</td></tr>}</tbody>
+      {data.totals && <tfoot><tr className="border-t-2 font-bold">{data.columns.map((c: Any, i: number) => <td key={c.key} className="px-4 py-2.5 text-right">{c.key in data.totals ? money(c, data.totals[c.key]) : i === 0 ? "Total" : ""}</td>)}</tr></tfoot>}</table>}</div>
+    {dialog && <ParamDialog action={{ label: dialog.label, confirm: dialog.confirm, params: [] }} onClose={() => setDialog(null)} onRun={async () => { const r = await api(`plugins/${plugin}/action/${dialog.action}`, "POST", params); toast(r.message || "Done"); load(params); }} />}
+  </div>);
+}
+
+function Dashboard({ meta }: { meta: Any }) {
+  const [w, setW] = useState<Any[]>([]);
+  useEffect(() => { api("dashboard").then(setW).catch(() => {}); }, [meta]);
+  const toneCls: Any = { bad: "text-red-600", warn: "text-amber-600", good: "text-emerald-600" };
+  return <div className="space-y-4 mb-8">{w.map((x) => <div key={x.title} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 p-4"><h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-3">{x.icon} {x.title}</h3>
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-4">{x.kpis.map((k: Any) => { const inner = <><div className="text-xs text-slate-500">{k.label}</div><div className={`text-xl font-bold tabular-nums ${k.value && k.tone ? toneCls[k.tone] : ""}`}>{k.fmt === "money" ? fmtMoney(k.value) : Number(k.value).toLocaleString()}</div></>; return k.link ? <Link key={k.label} href={k.link} className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 hover:ring-1 ring-blue-400">{inner}</Link> : <div key={k.label} className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">{inner}</div>; })}</div></div>)}</div>;
+}
+
 function AppsView({ toast, onChange }: { toast: (m: string, e?: boolean) => void; onChange: () => void }) {
   const [apps, setApps] = useState<Any[]>([]);
   const load = () => api("plugins").then(setApps).catch((e) => toast(e.message, true));
@@ -198,14 +227,15 @@ export default function ErpPage() {
   if (slug[0] === "apps") view = <AppsView toast={toast} onChange={loadMeta} />;
   else if (slug[0] === "m" && slug[2]) view = <FormView key={slug[1] + slug[2]} meta={meta} model={slug[1]} id={slug[2]} toast={toast} />;
   else if (slug[0] === "m") view = meta.models[slug[1]] ? <ListView key={slug[1]} meta={meta} model={slug[1]} toast={toast} /> : <p>This screen belongs to an app that isn't installed.</p>;
-  else view = <div><h1 className="text-2xl font-bold mb-1">TarasAI ERP</h1><p className="text-sm text-slate-500 mb-5">Pick a screen from the left, or add more apps.</p>
+  else if (slug[0] === "r" && slug[2]) view = <ReportView key={slug[1] + slug[2]} meta={meta} plugin={slug[1]} name={slug[2]} toast={toast} />;
+  else view = <div><h1 className="text-2xl font-bold mb-1">TarasAI ERP</h1><p className="text-sm text-slate-500 mb-5">Your company at a glance.</p><Dashboard meta={meta} />
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{meta.menus.flatMap((g: Any) => g.items.filter((i: Any) => i.model).map((i: Any) => <Link key={i.model} href={`/dashboard/erp/m/${i.model}`} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 p-5 hover:border-blue-500"><div className="text-2xl">{g.icon}</div><b>{i.label}</b><div className="text-xs text-slate-400">{g.label}</div></Link>))}</div></div>;
   return (
     <div className="flex gap-6 p-6 md:p-8">
       <nav className="hidden lg:block w-52 shrink-0 text-sm">
         <Link href="/dashboard/erp" className="block px-3 py-1.5 font-semibold">ERP home</Link>
         {meta.menus.map((g: Any) => <div key={g.plugin + g.label} className="mt-3"><div className="px-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{g.icon} {g.label}</div>
-          {g.items.filter((i: Any) => i.model).map((i: Any) => <Link key={i.model} href={`/dashboard/erp/m/${i.model}`} className={`block rounded-lg px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 ${slug[1] === i.model ? "bg-slate-100 dark:bg-slate-800 font-semibold" : ""}`}>{i.label}</Link>)}</div>)}
+          {g.items.map((i: Any) => <Link key={i.model || i.report} href={i.model ? `/dashboard/erp/m/${i.model}` : `/dashboard/erp/r/${i.report.replace(".", "/")}`} className={`block rounded-lg px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 ${(i.model && slug[1] === i.model) || (i.report && slug[0] === "r" && i.report === slug[1] + "." + slug[2]) ? "bg-slate-100 dark:bg-slate-800 font-semibold" : ""}`}>{i.label}</Link>)}</div>)}
         <Link href="/dashboard/erp/apps" className="mt-4 block rounded-lg px-3 py-1.5 border border-dashed border-slate-300">🧩 Apps</Link>
       </nav>
       <div className="min-w-0 flex-1">{view}</div><Toast t={t} />
